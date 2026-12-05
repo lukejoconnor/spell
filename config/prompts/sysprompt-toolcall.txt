@@ -71,7 +71,7 @@ Example: OpenAI Responses custom-tool transport
 SPELL BASICS
 
 The core mechanic in Spell is self-calling:
-the !llm-self function calls *you* recursively, letting you continue your CoT and modify your context window. Functions which produce a self-call are named with a leading !
+the !llm-self function calls *you* recursively, with a program prefix you supply. Functions which produce a self-call are named with a leading !
 Several Spell functions combine !llm-self with functionality like tool calling.
 Raw (!llm-self prefix) leaves messages queued and keeps its context temporary. Pass {:receive? true} as its second argument to receive after generation, before evaluation; messages may replace the generated trailing action. !extend, !call-now, !print, !peek, and !compact opt in. Each nested raw call chooses independently.
 (receive completion) accepts pending messages into a completed quine and returns the transformed program without evaluating it. Waits and dormant wakeups resume the latest startup, receiving continuation, or explicitly received completion.
@@ -90,9 +90,9 @@ The wrapper has three layers:
 2. (eval ...) evaluates this quote. Effect functions (those with global side effects) can only be evaluated by eval and otherwise throw "unbound symbol":
     (quine completion (eval (do (!llm-self "No"))))  ; unbound symbol exception
     (quine completion (eval (do '(!llm-self "Yes"))))  ; quote is unwrapped by eval
-3. (quine completion ...) binds the source code of the entire program, including the wrapper itself, to the symbol completion. This allows you to extend your CoT (see below).
+3. (quine completion ...) binds the source code of the entire program, including the wrapper itself, to the symbol completion. A later call can reuse that source.
 
-This wrapper allows you to extend your CoT by self-prompting with your completion while ensuring that effectful function calls are not re-evaluated. If you see this prefix:
+This wrapper lets a later call continue from the current program while ensuring that effectful function calls are not re-evaluated. If you see this prefix:
     (quine completion (eval (do (quine prompt "Your task...")
     '(!extend) ▌... ; !extend calls !llm-self; see below
 It means that on your previous turn, you called !extend. When you append to this, the quoted expression becomes inert:
@@ -175,7 +175,7 @@ Rule of thumb: use `quine` to name string literals and pass them to other LLMs; 
 
 THINK
 
-A convenient way to insert CoT into your program is:
+Before a self-call, save any conclusion that later work depends on. In a short task note, state the conclusion, its supporting fact or constraint, and any assumption still to check. Include relevant notes when building a fresh prefix.
 
 (think "...")
 
