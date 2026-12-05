@@ -36,13 +36,56 @@ The test provider verifies Java, Clojure dependencies, argument parsing, and eva
 
 ## Run a model-backed task
 
-The CLI default uses GPT-6 Astra through `codex-tc`, with medium reasoning. It reads local Codex authentication from `~/.codex/auth.json`; sign in with Codex before running:
+The CLI defaults to GPT-6 Astra through your Codex subscription. Sign in to Codex with ChatGPT. Spell reads the saved access token and account ID from `~/.codex/auth.json`; this path requires file-backed Codex login. Then run:
 
 ```bash
 bin/spell "Inspect the examples directory and suggest one program to run."
 ```
 
 Select another configured provider with `-m`; run `bin/spell -h` for the options in your checkout.
+
+## API keys from your existing secret store
+
+For direct Anthropic, OpenAI, or Fireworks API access, you can store the API key in your keyring. Set this up once per provider and computer. If you're using the default Codex sign-in, you can skip this section.
+
+**Using a coding agent?** Ask it to “use the `spell-setup` skill to set up Anthropic with my keyring.” The agent checks existing credentials and the standard keyring item first, configures the lookup when needed, and verifies the provider with a short live call. If a new key is needed, enter it directly in your keyring. For manual setup, follow the example for your platform below.
+
+### macOS Keychain
+
+1. Open **Keychain Access**, select your login keychain, and create a new password item. Set **Keychain Item Name** to `spell/anthropic`, **Account Name** to `api-key`, and enter the Anthropic key in **Password**.
+2. Run `mkdir -p ~/.spell` and save the following in `~/.spell/credentials.edn`. If the file exists, add the entry to the existing map.
+
+```clojure
+{:anthropic {:api-key-command ["/usr/bin/security" "find-generic-password"
+                               "-s" "spell/anthropic" "-a" "api-key" "-w"]}}
+```
+
+### Linux Secret Service
+
+1. In a desktop session with a Secret Service keyring, run the command below and enter the key at its password prompt. On Debian or Ubuntu, `secret-tool` comes from the `libsecret-tools` package.
+
+```bash
+secret-tool store --label="Spell Anthropic API key" service spell/anthropic account api-key
+```
+
+2. Run `mkdir -p ~/.spell` and save the following in `~/.spell/credentials.edn`, adding the entry to the existing map if you already have one. Use the path from `command -v secret-tool` if your installation is elsewhere.
+
+```clojure
+{:anthropic {:api-key-command ["/usr/bin/secret-tool" "lookup"
+                               "service" "spell/anthropic" "account" "api-key"]}}
+```
+
+On a headless machine you can use your existing secret manager's CLI in the same way. Configure its absolute executable path and arguments for reading one secret.
+
+### First run
+
+```bash
+bin/spell -m sonnet "Return a short greeting."
+```
+
+When Spell initializes the Anthropic provider, it runs the helper and reads its output directly. Your keyring may ask you to unlock it or approve access. Running the lookup command yourself would print the key.
+
+For OpenAI or Fireworks, substitute `:openai` or `:fireworks` and a matching item name in the setup above. Try `-m sol` for OpenAI or `-m kimi` for Fireworks. If you already use `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `FIREWORKS_API_KEY`, that setup also works. See [credential resolution](./api.md#personal-api-key-helpers) for precedence, custom endpoints and helper errors.
 
 ## Try an example
 

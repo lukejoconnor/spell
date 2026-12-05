@@ -14,7 +14,8 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [spell.http :as http])
+            [spell.http :as http]
+            [spell.credentials :as credentials])
   (:import [java.net URI]
            [java.net.http HttpClient HttpClient$Version HttpRequest HttpRequest$BodyPublishers
                           HttpResponse$BodyHandlers]
@@ -740,15 +741,15 @@
    - :sse-completion-timeout-sec - Max seconds until stream body completes (default: 1000)
    - :costs - Cost table {model-prefix [input-per-M output-per-M]}"
   ([] (anthropic-pf-provider {}))
-  ([{:keys [api-key model max-tokens request-timeout-sec sse-idle-timeout-sec
+  ([{:keys [api-key api-key-env model max-tokens request-timeout-sec sse-idle-timeout-sec
             sse-completion-timeout-sec costs]
      :or {model "claude-sonnet-5-5"
           request-timeout-sec 600
           sse-idle-timeout-sec default-sse-idle-timeout-sec
           sse-completion-timeout-sec default-sse-completion-timeout-sec}}]
-   (let [key (or api-key (System/getenv "ANTHROPIC_API_KEY"))]
+   (let [key (credentials/resolve-api-key :anthropic {:api-key api-key :api-key-env api-key-env})]
      (when-not key
-       (throw (ex-info "No API key provided. Set ANTHROPIC_API_KEY or pass :api-key"
+       (throw (ex-info "No API key provided. Configure ~/.spell/credentials.edn for the standard endpoint, set ANTHROPIC_API_KEY, or pass :api-key"
                        {:env "ANTHROPIC_API_KEY"})))
      (->AnthropicPfProvider key model max-tokens
                             (make-http-client {:connect-timeout-sec request-timeout-sec})
@@ -953,15 +954,15 @@
    - :sse-completion-timeout-sec - Max seconds until stream body completes (default: 1000)
    - :costs - Cost table {model-prefix [input-per-M output-per-M]}"
   ([] (anthropic-tc-provider {}))
-  ([{:keys [api-key model max-tokens request-timeout-sec sse-idle-timeout-sec
+  ([{:keys [api-key api-key-env model max-tokens request-timeout-sec sse-idle-timeout-sec
             sse-completion-timeout-sec costs]
      :or {model "claude-sonnet-5-5"
           request-timeout-sec 600
           sse-idle-timeout-sec default-sse-idle-timeout-sec
           sse-completion-timeout-sec default-sse-completion-timeout-sec}}]
-   (let [key (or api-key (System/getenv "ANTHROPIC_API_KEY"))]
+   (let [key (credentials/resolve-api-key :anthropic {:api-key api-key :api-key-env api-key-env})]
      (when-not key
-       (throw (ex-info "No API key provided. Set ANTHROPIC_API_KEY or pass :api-key"
+       (throw (ex-info "No API key provided. Configure ~/.spell/credentials.edn for the standard endpoint, set ANTHROPIC_API_KEY, or pass :api-key"
                        {:env "ANTHROPIC_API_KEY"})))
      (->AnthropicTcProvider key model max-tokens
                             (make-http-client {:connect-timeout-sec request-timeout-sec})
@@ -1267,15 +1268,15 @@
                              sent with the request so repeated calls with the same
                              provider instance land on the same cache partition."
   ([] (openai-provider {}))
-  ([{:keys [api-key base-url model max-tokens use-responses-api force-tool-call
+  ([{:keys [api-key api-key-env base-url model max-tokens use-responses-api force-tool-call
             prompt-cache-key request-timeout-sec costs]
      :or {model "gpt-6-astra"
           base-url "https://api.openai.com/v1"
           request-timeout-sec 600}}]
-   (let [key (or api-key (System/getenv "OPENAI_API_KEY"))
+   (let [key (credentials/resolve-api-key :openai {:api-key api-key :api-key-env api-key-env :base-url base-url})
          url (str/replace (or base-url "https://api.openai.com/v1") #"/$" "")]
        (when-not key
-       (throw (ex-info "No API key provided. Set OPENAI_API_KEY or pass :api-key"
+       (throw (ex-info "No API key provided. Configure ~/.spell/credentials.edn for the standard endpoint, set OPENAI_API_KEY, or pass :api-key"
                        {:env "OPENAI_API_KEY"})))
      (let [local? (or (str/starts-with? url "http://127.0.0.1")
                       (str/starts-with? url "http://localhost"))
@@ -1783,7 +1784,7 @@
    - :sse-completion-timeout-sec - Max seconds until stream body completes (default: 1000)
    - :costs          - Cost table {model-prefix price-spec}"
   ([] (fireworks-provider {}))
-  ([{:keys [api-key base-url model max-tokens costs chat-template convert-think?
+  ([{:keys [api-key api-key-env base-url model max-tokens costs chat-template convert-think?
             request-timeout-sec sse-idle-timeout-sec sse-completion-timeout-sec]
      :or {model "glm-5"
           base-url "https://api.fireworks.ai/inference/v1"
@@ -1791,11 +1792,11 @@
           request-timeout-sec 600
           sse-idle-timeout-sec default-sse-idle-timeout-sec
           sse-completion-timeout-sec default-sse-completion-timeout-sec}}]
-   (let [key (or api-key (System/getenv "FIREWORKS_API_KEY"))
+   (let [key (credentials/resolve-api-key :fireworks {:api-key api-key :api-key-env api-key-env :base-url base-url})
          effective-model (fireworks-model-id model)
          url (str/replace (or base-url "https://api.fireworks.ai/inference/v1") #"/$" "")]
      (when-not key
-       (throw (ex-info "No API key provided. Set FIREWORKS_API_KEY or pass :api-key"
+       (throw (ex-info "No API key provided. Configure ~/.spell/credentials.edn for the standard endpoint, set FIREWORKS_API_KEY, or pass :api-key"
                        {:env "FIREWORKS_API_KEY"})))
      (->FireworksProvider key url effective-model max-tokens
                           (make-http-client {:connect-timeout-sec request-timeout-sec})
@@ -2152,7 +2153,7 @@
    - :sse-completion-timeout-sec - Max seconds until stream body completes (default: 1000)
    - :costs               - Cost table {model-prefix price-spec}"
   ([] (fireworks-tc-provider {}))
-  ([{:keys [api-key base-url model max-tokens request-timeout-sec sse-idle-timeout-sec
+  ([{:keys [api-key api-key-env base-url model max-tokens request-timeout-sec sse-idle-timeout-sec
             sse-completion-timeout-sec costs]
      :or {model "kimi-k2p7-code"
           base-url "https://api.fireworks.ai/inference/v1"
@@ -2160,11 +2161,11 @@
           request-timeout-sec 600
           sse-idle-timeout-sec default-sse-idle-timeout-sec
           sse-completion-timeout-sec default-sse-completion-timeout-sec}}]
-   (let [key (or api-key (System/getenv "FIREWORKS_API_KEY"))
+   (let [key (credentials/resolve-api-key :fireworks {:api-key api-key :api-key-env api-key-env :base-url base-url})
          effective-model (fireworks-model-id model)
          url (str/replace (or base-url "https://api.fireworks.ai/inference/v1") #"/$" "")]
      (when-not key
-       (throw (ex-info "No API key provided. Set FIREWORKS_API_KEY or pass :api-key"
+       (throw (ex-info "No API key provided. Configure ~/.spell/credentials.edn for the standard endpoint, set FIREWORKS_API_KEY, or pass :api-key"
                        {:env "FIREWORKS_API_KEY"})))
      (->FireworksTcProvider key url effective-model max-tokens
                             (make-http-client {:connect-timeout-sec request-timeout-sec})
@@ -2374,10 +2375,12 @@
                 force-tool-call cache-read-ratio prompt-cache-key request-timeout-sec
                 sse-idle-timeout-sec sse-completion-timeout-sec]}
         (provider-map->constructor-map (read-edn-file path))
-        api-key (when api-key-env (System/getenv api-key-env))
+        credential-opts (if (= type :codex-tc)
+                          {:api-key (when api-key-env (System/getenv api-key-env))}
+                          {:api-key-env api-key-env})
         opts (cond-> {:costs (cond-> (merge default-costs (or costs {}))
                                cache-read-ratio (assoc :cache-read-ratio cache-read-ratio))}
-               api-key (assoc :api-key api-key)
+               true (merge credential-opts)
                base-url (assoc :base-url base-url)
                model (assoc :model model)
                max-tokens (assoc :max-tokens max-tokens)
@@ -2421,10 +2424,12 @@
            force-tool-call cache-read-ratio prompt-cache-key request-timeout-sec
            sse-idle-timeout-sec sse-completion-timeout-sec] :as spec}
         (provider-map->constructor-map spec)]
-  (let [api-key (when api-key-env (System/getenv api-key-env))
+  (let [credential-opts (if (= type :codex-tc)
+                          {:api-key (when api-key-env (System/getenv api-key-env))}
+                          {:api-key-env api-key-env})
         opts (cond-> {:costs (cond-> (merge default-costs (or costs {}))
                                cache-read-ratio (assoc :cache-read-ratio cache-read-ratio))}
-               api-key (assoc :api-key api-key)
+               true (merge credential-opts)
                base-url (assoc :base-url base-url)
                model (assoc :model model)
                max-tokens (assoc :max-tokens max-tokens)
