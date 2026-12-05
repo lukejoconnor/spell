@@ -22,7 +22,7 @@
 (deftest resolve-model-spec-test
   (testing "model-only aliases preserve default provider"
     (is (= {:provider nil :model "claude-haiku-4-5-20251001"}
-           (model-spec/resolve-model-spec "haiku")))
+           (model-spec/resolve-model-spec "haiku45")))
     (is (= {:provider nil :model "gpt-5.2"}
            (model-spec/resolve-model-spec "gpt52"))))
 
@@ -31,26 +31,26 @@
            (model-spec/resolve-model-spec "sonnet")))
     (is (= {:provider "anthropic-tc" :model "claude-opus-5-5"}
            (model-spec/resolve-model-spec "opus")))
-    (is (= {:provider "anthropic-tc" :model "claude-fable-5-1"}
+    (is (= {:provider "anthropic-tc" :model "claude-fable-5-2"}
            (model-spec/resolve-model-spec "fable")))
     (is (= {:provider "anthropic-tc" :model "claude-fable-5-1"}
            (model-spec/resolve-model-spec "fable51")))
     (is (= {:provider "anthropic-tc" :model "claude-fable-5"}
            (model-spec/resolve-model-spec "fable5")))
-    (is (= {:provider "openai-tc" :model "gpt-6-astra"}
+    (is (= {:provider "openai-tc" :model "gpt-6.2-astra"}
            (model-spec/resolve-model-spec "gpt")))
-    (doseq [alias ["astra" "gpt6" "gpt6astra"]]
+    (doseq [alias ["gpt6" "gpt6astra"]]
       (is (= {:provider "openai-tc" :model "gpt-6-astra"}
              (model-spec/resolve-model-spec alias))))
     (is (= {:provider "openai-tc" :model "gpt-5.5"}
            (model-spec/resolve-model-spec "gpt55")))
     (is (= {:provider "openai-tc" :model "gpt-5.6-sol"}
            (model-spec/resolve-model-spec "gpt56sol")))
-    (is (= {:provider "fireworks-tc" :model "glm-5p2"}
+    (is (= {:provider "fireworks-tc" :model "glm-5p3"}
            (model-spec/resolve-model-spec "glm")))
-    (is (= {:provider "fireworks-tc" :model "kimi-k2p7-code"}
+    (is (= {:provider "fireworks-tc" :model "kimi-k3p1-pro"}
            (model-spec/resolve-model-spec "kimi")))
-    (is (= {:provider "fireworks-tc" :model "qwen3p7-plus"}
+    (is (= {:provider "fireworks-tc" :model "qwen3p8-max"}
            (model-spec/resolve-model-spec "qwen")))
     (is (= {:provider "fireworks-tc" :model "glm-5p1"}
            (model-spec/resolve-model-spec "glm51")))
@@ -73,8 +73,27 @@
     (is (= {:provider "codex-tc" :model "gpt-5.3-codex"}
            (model-spec/resolve-model-spec "codex-tc:gpt53")))))
 
+(deftest december-selectors
+  (doseq [[provider model aliases]
+          [["openai-tc" "gpt-6.2-astra" ["gpt" "astra" "astra62" "gpt62" "gpt62astra"]]
+           ["anthropic-tc" "claude-haiku-5-5" ["haiku" "haiku55"]]
+           ["anthropic-tc" "claude-fable-5-2" ["fable" "fable52"]]
+           ["fireworks-tc" "kimi-k3p1-pro" ["kimi" "kimi31" "kimik31" "kimi31pro"]]
+           ["fireworks-tc" "glm-5p3" ["glm" "glm53"]]
+           ["fireworks-tc" "qwen3p8-max" ["qwen" "qwen38" "qwen38max"]]
+           ["fireworks-tc" "deepseek-v4p1-flash-1017" ["deepseek41flash"]]]
+          alias aliases]
+    (is (= {:provider provider :model model} (model-spec/resolve-model-spec alias)))
+    (is (= {:provider provider :model model}
+           (model-spec/resolve-model-spec (str provider ":" model)))))
+  (is (= {:provider "codex-tc" :model "gpt-6.2-astra"}
+         (model-spec/resolve-model-spec "codex-tc:astra")))
+  (is (= {:provider "anthropic-pf" :model "claude-haiku-5-5"}
+         (model-spec/resolve-model-spec "anthropic-pf:haiku"))))
+
 (deftest current-model-aliases-and-comparators
-  (doseq [[model aliases] {"gpt-6.1-sol" ["sol" "sol61" "gpt61sol"]
+  (doseq [[model aliases] {"gpt-6.2-sol" ["sol" "sol62" "gpt62sol"]
+                          "gpt-6.1-sol" ["sol61" "gpt61sol"]
                           "gpt-6-sol" ["sol6" "gpt6sol"]
                           "gpt-6-luna" ["luna" "luna6" "gpt6luna"]}
           alias aliases]

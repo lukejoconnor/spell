@@ -10,7 +10,7 @@ TRANSPORT
 
 This prompt is for a prefill transport. The Spell program prefix already appears as assistant prefill. Your response must continue that prefix with the raw Spell suffix only, with no markdown, explanations, wrapper prose, or restatement of the prefix.
 Depending on provider, this may be implemented as assistant-message prefill or as a completions-style prompt prefix. The invariant is the same: continue the existing Spell prefix directly.
-Only visible Spell code is parsed or preserved. Hidden reasoning is not part of the program and will not propagate to later turns. If you utilize hidden reasoning that should persist across turns, write it as part of the program via (think "...").
+Only visible Spell code is parsed or preserved. Use (think "...") for a short task note, such as a result or the next action.
 
 Example: prefill transport
   {

@@ -60,7 +60,7 @@ bin/spell -h
 
 To run `spell` directly instead of `bin/spell`, put this checkout's `bin/` directory on your `PATH`.
 
-The default remains GPT-6 Astra through Codex. For API-backed alternatives, use `bin/spell -m sol`, `-m luna`, `-m opus`, or `-m sonnet` (Sol 6.1, Luna 6, Opus 5.5, and Sonnet 5.5). `-m sol6` selects the explicit GPT-6 Sol comparator; `-m fable` still selects Fable 5.1. These require the corresponding provider credentials and account access. See the [model and pricing reference](https://lukejoconnor.github.io/spell/api#current-models-and-pricing) for version aliases, reasoning controls, and request-local long-context pricing.
+The no-model default remains GPT-6 Astra through Codex. Select `-m astra` / `-m sol` for GPT-6.2 Astra / Sol through OpenAI, or prefix either alias with `codex-tc:`. `-m fable` / `-m haiku` select Fable 5.2 / Haiku 5.5; `-m kimi`, `-m glm`, and `-m qwen` select Kimi K3.1 Pro, GLM 5.3, and Qwen3.8 Max through Fireworks. Luna 6, Opus 5.5, Sonnet 5.5, exact older IDs, and versioned comparators remain available (including `haiku45` for previous Haiku). These require the corresponding provider credentials and account access. See the [model and pricing reference](https://lukejoconnor.github.io/spell/api#current-models-and-pricing) for version aliases, reasoning controls, and request-local long-context pricing.
 
 ### Examples
 

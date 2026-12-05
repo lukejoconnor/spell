@@ -900,7 +900,7 @@
                                        "prompt" "system" 32768 effort nil nil force-tool? nil 600))
 
 (deftest gpt6-effort-contract
-  (doseq [model ["gpt-6-astra" "gpt-6.1-sol" "gpt-6-sol" "gpt-6-luna"]
+  (doseq [model ["gpt-6.2-astra" "gpt-6.2-sol" "gpt-6-astra" "gpt-6.1-sol" "gpt-6-sol" "gpt-6-luna"]
           effort [nil "low" "medium" "high" "xhigh" "max"]]
     (let [body (request-json-body (gpt6-request model effort true))]
       (is (= (when effort {:effort effort}) (:reasoning body)))
@@ -908,7 +908,7 @@
       (is (= "spell_suffix" (get-in body [:tools 0 :name])))))
   (doseq [model ["gpt-6-sol" "gpt-6-luna"]]
     (is (= {:effort "none"} (:reasoning (request-json-body (gpt6-request model "none" true))))))
-  (doseq [model ["gpt-6-astra" "gpt-6.1-sol" "gpt-6.1-sol-20260929"]
+  (doseq [model ["gpt-6.2-astra" "gpt-6.2-sol" "gpt-6-astra" "gpt-6.1-sol" "gpt-6.1-sol-20260929"]
           effort ["none" "minimal"]]
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Unsupported reasoning effort"
           (gpt6-request model effort true)))
@@ -919,7 +919,7 @@
           (gpt6-request model "minimal" true)))))
 
 (deftest gpt6-effective-model-and-plain-text-routing
-  (doseq [model ["gpt-6-astra" "gpt-6.1-sol" "gpt-6-sol" "gpt-6-luna"]
+  (doseq [model ["gpt-6.2-astra" "gpt-6.2-sol" "gpt-6-astra" "gpt-6.1-sol" "gpt-6-sol" "gpt-6-luna"]
           plain? [false true]]
     (let [body (atom nil)
           p (provider/openai-provider {:api-key "offline" :model "gpt-5.6-sol"
@@ -952,7 +952,7 @@
         (is (= (str/starts-with? model "gpt-6") (contains? cost :long-context)) id)))))
 
 (deftest request-local-long-context-pricing
-  (doseq [model ["gpt-6-astra" "gpt-6.1-sol" "gpt-6-sol" "gpt-6-luna"]
+  (doseq [model ["gpt-6.2-astra" "gpt-6.2-sol" "gpt-6-astra" "gpt-6.1-sol" "gpt-6-sol" "gpt-6-luna"]
           total [271999 272000 272001]]
     (let [{:keys [input output cache-read-input cache-write-input]}
           (#'provider/lookup-cost model provider/default-costs)
@@ -1031,3 +1031,121 @@
       (is (< (abs (- expected (provider/current-cost usage))) 1.0e-10))
       (is (= (+ 200000 new-input) (get-in @usage [:by-model "gpt-6.1-sol" :uncached_input_tokens])))
       (is (= 2 (get-in @usage [:by-model "gpt-6.1-sol" :calls]))))))
+
+(deftest december-anthropic-request-contract
+  (doseq [model ["claude-fable-5-2" "claude-haiku-5-5"]
+          effort [nil "low" "medium" "high" "xhigh" "max"]]
+    (let [tc (request-json-body
+               (#'provider/anthropic-tc-request "test" model "prompt" nil
+                 16384 false nil effort nil 600))
+          pf (request-json-body
+               (#'provider/anthropic-pf-request "test" model "prompt" nil
+                 "forbidden" 16384 false nil effort nil 600))]
+      (is (= {:type "auto"} (:tool_choice tc)))
+      (doseq [body [tc pf]]
+        (is (= {:type "adaptive"} (:thinking body)))
+        (is (= (when effort {:effort effort}) (:output_config body)))
+        (is (= [{:role "user" :content "prompt"}] (:messages body)))))
+    (is (false? (provider/supports-prefill
+                  (provider/anthropic-pf-provider {:api-key "test" :model model}) {}))))
+  (doseq [effort [nil "low" "medium" "high"]]
+    (let [body (request-json-body
+                (#'provider/anthropic-tc-request "test" "claude-haiku-5-5"
+                  "prompt" nil 16384 false {:type "disabled"} effort nil 600))]
+      (is (= {:type "disabled"} (:thinking body)))
+      (is (= {:type "any"} (:tool_choice body)))))
+  (doseq [model ["claude-fable-5-2" "claude-haiku-5-5"]
+          thinking [{:type "enabled" :budget_tokens 1024} {:type "between_tools"}]
+          effort ["low" "max"]]
+    (is (thrown? clojure.lang.ExceptionInfo
+          (#'provider/anthropic-tc-request "test" model "prompt" nil
+            16384 false thinking effort nil 600))))
+  (doseq [effort ["xhigh" "max"]]
+    (is (thrown? clojure.lang.ExceptionInfo
+          (#'provider/anthropic-tc-request "test" "claude-haiku-5-5" "prompt" nil
+            16384 false {:type "disabled"} effort nil 600)))))
+
+(deftest december-pricing-and-request-local-tiers
+  (doseq [[model rates threshold im om]
+          [["gpt-6.2-astra" [8.0 0.4 10.0 40.0] 272000 2.0 1.5]
+           ["gpt-6.2-sol" [2.0 0.1 2.5 10.0] 272000 2.0 1.5]
+           ["claude-haiku-5-5" [0.1 0.01 0.125 0.5] 100000 5.0 5.0]
+           ["claude-fable-5-2" [8.0 0.2 10.0 40.0] nil 1.0 1.0]
+           ["accounts/fireworks/models/kimi-k3p1-pro" [2.0 0.2 2.0 10.0] nil 1.0 1.0]
+           ["accounts/fireworks/models/glm-5p3" [1.4 0.26 1.4 4.4] nil 1.0 1.0]
+           ["accounts/fireworks/models/qwen3p8-max" [2.0 0.25 2.0 6.0] nil 1.0 1.0]
+           ["accounts/fireworks/models/deepseek-v4p1-flash-1017" [0.3 0.006 0.3 1.2] nil 1.0 1.0]]]
+    (is (= rates (mapv (#'provider/lookup-cost model provider/default-costs)
+                      [:input :cache-read-input :cache-write-input :output])))
+    (when threshold
+      (let [[input read write output] rates
+            usage (atom {:by-model {}})
+            totals (for [n [threshold (inc threshold)]]
+                     (let [u {:uncached_input_tokens (- n 30000)
+                              :cached_input_tokens 10000 :cache_write_input_tokens 20000
+                              :visible_output_tokens 60 :reasoning_output_tokens 40}
+                           expected (/ (+ (* (if (> n threshold) im 1.0)
+                                             (+ (* (- n 30000) input) (* 10000 read) (* 20000 write)))
+                                          (* (if (> n threshold) om 1.0) 100 output)) 1000000.0)]
+                       (binding [provider/*usage* usage provider/*budget* nil]
+                         (provider/track-usage! model u))
+                       (is (< (abs (- expected (#'provider/usage-cost model u nil))) 1e-10))
+                       expected))]
+        (is (< (abs (- (reduce + totals) (provider/current-cost usage))) 1e-10))))))
+
+(deftest december-fireworks-transport-contract
+  (doseq [id ["kimi-k3p1-pro" "glm-5p3" "qwen3p8-max" "deepseek-v4p1-flash-1017"]]
+    (let [model (str "accounts/fireworks/models/" id)
+          p (provider/fireworks-tc-provider {:api-key "test" :model id})]
+      (is (= model (:model p)))
+      (is (false? (provider/supports-prefill p {})))
+      ;; Chat reasoning support does not establish raw completions support.
+      (is (false? (boolean (#'provider/fireworks-reasoning-model? model))))
+      (doseq [effort [nil "low" "medium" "high"]]
+        (let [body (#'provider/fireworks-tc-request-body model "prompt" nil 32768 false nil effort)]
+          (is (= (if effort {:type "auto"} {:type "tool" :name "spell_suffix"}) (:tool_choice body)))
+          (is (= (when effort {:effort effort}) (:output_config body))))))))
+
+
+(deftest haiku-response-level-request-local-pricing
+  (doseq [tc? [false true]
+          totals [[100000 100001] [60000 60000]]]
+    (let [model "claude-haiku-5-5"
+          usage (atom {:by-model {}})
+          remaining (atom totals)
+          p ((if tc? provider/anthropic-tc-provider provider/anthropic-pf-provider)
+             {:api-key "offline" :model model})
+          expected (reduce + (for [n totals]
+                               (* (if (> n 100000) 5.0 1.0)
+                                  (/ (+ (* (- n 30000) 0.1)
+                                        (* 10000 0.01) (* 20000 0.125)
+                                        (* 100 0.5)) 1000000.0))))]
+      (with-redefs-fn
+        {#'provider/send-sse-request
+         (fn [& _]
+           (let [n (first @remaining)
+                 _ (swap! remaining rest)
+                 events [{:type "message_start"
+                          :message {:usage {:input_tokens (- n 30000)
+                                            :cache_read_input_tokens 10000
+                                            :cache_creation_input_tokens 20000}}}
+                         (if tc?
+                           {:type "content_block_start" :index 0
+                            :content_block {:type "tool_use" :name "spell_suffix"
+                                            :input {:suffix "hello"}}}
+                           {:type "content_block_delta" :index 0
+                            :delta {:type "text_delta" :text "hello"}})
+                         {:type "message_delta" :usage {:output_tokens 100}}]]
+             {:status 200 :body (apply str (map #(str "data: " (json/write-str %) "\n\n") events))}))}
+        (fn []
+          (binding [provider/*usage* usage provider/*budget* nil]
+            (doseq [_ totals]
+              (is (= "hello" (provider/call-llm p "Say hello")))))))
+      (is (empty? @remaining))
+      (is (= 2 (get-in @usage [:by-model model :calls])))
+      (is (= (- (reduce + totals) 60000)
+             (get-in @usage [:by-model model :uncached_input_tokens])))
+      (is (= 20000 (get-in @usage [:by-model model :cached_input_tokens])))
+      (is (= 40000 (get-in @usage [:by-model model :cache_write_input_tokens])))
+      (is (= 200 (get-in @usage [:by-model model :visible_output_tokens])))
+      (is (< (abs (- expected (provider/current-cost usage))) 1e-10)))))

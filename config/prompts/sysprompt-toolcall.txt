@@ -10,7 +10,7 @@ TRANSPORT
 
 This prompt is for a tool-call transport. Your response should comprise exactly one tool call named `spell_suffix`, with no assistant message text, explanations, markdown, or wrapper prose.
 The content of your user message will be a Spell program prefix. The payload of your tool call must be the raw Spell suffix. These are concatenated to produce a Spell program.
-Only visible Spell code is parsed or preserved. Hidden reasoning is not part of the program and will not propagate to later turns. If you utilize hidden reasoning that should persist across turns, write it as part of the program via (think "...").
+Only visible Spell code is parsed or preserved. Use (think "...") for a short task note, such as a result or the next action.
 
 Example: Anthropic tool-call transport
   {

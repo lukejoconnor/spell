@@ -624,6 +624,7 @@
   [model]
   (let [model (str model)]
     (or (model-version? model "claude-opus-5-5")
+        (model-version? model "claude-haiku-5-5")
         (str/includes? model "opus-4-7")
         (str/includes? model "opus-4-8")
         (str/includes? model "sonnet-5")
@@ -638,18 +639,23 @@
 
 (defn- anthropic-thinking-enabled?
   [model thinking reasoning-effort]
-  (or thinking
-      (and (anthropic-adaptive-thinking-model? model)
-           (anthropic-output-effort reasoning-effort))))
+  (if (model-version? model "claude-haiku-5-5")
+    (not= thinking {:type "disabled"})
+    (or (model-version? model "claude-fable-5-2")
+        thinking
+        (and (anthropic-adaptive-thinking-model? model)
+             (anthropic-output-effort reasoning-effort)))))
 
 (defn- anthropic-auto-tool-choice-only-model?
   [model]
   (or (claude-55? model)
-      (model-version? model "claude-fable-5-1")))
+      (model-version? model "claude-fable-5-1")
+      (model-version? model "claude-fable-5-2")))
 
 (defn- anthropic-thinking-config
   [model thinking reasoning-effort]
-  (let [current? (claude-55? model)
+  (let [haiku? (model-version? model "claude-haiku-5-5")
+        current? (or (claude-55? model) (model-version? model "claude-fable-5-2") haiku?)
         effort-model? (or current? (model-version? model "claude-fable-5-1"))
         between? (and (map? thinking) (= "between_tools" (:type thinking)))]
     (when (and effort-model? reasoning-effort
@@ -664,11 +670,16 @@
       (throw (ex-info "between_tools requires Sonnet 5.5, low/medium/high effort, and only :type"
                       {:model model :thinking thinking :reasoning-effort reasoning-effort})))
     (when (and current? (map? thinking)
-               (not (or (= thinking {:type "adaptive"})
+               (not (or (and haiku?
+                             (or (= thinking {:type "adaptive" :display "summarized"})
+                                 (and (= thinking {:type "disabled"})
+                                      (contains? #{nil "low" "medium" "high"} reasoning-effort))))
+                        (= thinking {:type "adaptive"})
                         (= thinking {:type "between_tools"}))))
-      (throw (ex-info "Claude 5.5 requires adaptive thinking or Sonnet between_tools, without extra fields"
+      (throw (ex-info "Model requires adaptive thinking (Sonnet also supports between_tools; Haiku supports disabled at low/medium/high)"
                       {:model model :thinking thinking})))
     (cond
+      (and haiku? (map? thinking)) thinking
       between? {:type "between_tools"}
       current? {:type "adaptive"}
       (anthropic-thinking-enabled? model thinking reasoning-effort)
@@ -775,7 +786,7 @@
                                     (or max-tokens 16384))
                       :messages [{:role "user" :content user-content}]
                       :tools [spell-suffix-tool]
-                      ;; Thinking and auto-only model families forbid forced tool use.
+                      ;; Thinking and auto-only model families require automatic tool choice.
                       :tool_choice {:type (if (or thinking-enabled?
                                                  (anthropic-auto-tool-choice-only-model? model))
                                            "auto"
@@ -1027,7 +1038,7 @@
 
 (defn- gpt6-model? [model]
   (boolean (some #(model-version? model %)
-                 ["gpt-6-astra" "gpt-6.1-sol" "gpt-6-sol" "gpt-6-luna"])))
+                 ["gpt-6.2-astra" "gpt-6.2-sol" "gpt-6-astra" "gpt-6.1-sol" "gpt-6-sol" "gpt-6-luna"])))
 
 (defn- validate-openai-effort! [model effort]
   (when (and effort (gpt6-model? model))
