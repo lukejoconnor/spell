@@ -44,7 +44,7 @@ The inner `do` block returns the value of its last expression, the trailing expr
 
 ## Quick start
 
-Clone the repo and ask your agent to perform setup; it should discover the repo-local `spell-setup` skill. The prerequisites are Java, Clojure, and local Codex authentication for the default GPT-6 Astra model. Other providers can be selected explicitly.
+Clone the repo and follow [Install and run](docs/start.md), or ask your agent to use the repo-local `spell-setup` skill. Spell needs Java and the Clojure CLI. The default GPT-6 Astra model uses your Codex sign-in. For a direct OpenAI, Anthropic, or Fireworks API run, the guide covers one-time keyring setup and environment variables.
 
 The most convenient way to run Spell is via the CLI:
 
