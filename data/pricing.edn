@@ -56,4 +56,12 @@
  "accounts/fireworks/models/kimi-k2p7-code" {"input" 0.95 "cache-read-input" 0.19 "cache-write-input" 0.95 "output" 4.00}
  "accounts/fireworks/models/kimi-k3" {"input" 3.00 "cache-read-input" 0.30 "cache-write-input" 3.00 "output" 15.00}
 
+ "gpt-6.2-astra" {"input" 8.0 "cache-read-input" 0.4 "cache-write-input" 10.0 "output" 40.0 "long-context" {"threshold" 272000 "input-multiplier" 2.0 "output-multiplier" 1.5}}
+ "gpt-6.2-sol" {"input" 2.0 "cache-read-input" 0.1 "cache-write-input" 2.5 "output" 10.0 "long-context" {"threshold" 272000 "input-multiplier" 2.0 "output-multiplier" 1.5}}
+ "claude-fable-5-2" {"input" 8.0 "cache-read-input" 0.2 "cache-write-input" 10.0 "output" 40.0}
+ "claude-haiku-5-5" {"input" 0.1 "cache-read-input" 0.01 "cache-write-input" 0.125 "output" 0.5 "long-context" {"threshold" 100000 "input-multiplier" 5.0 "output-multiplier" 5.0}}
+ "accounts/fireworks/models/kimi-k3p1-pro" {"input" 2.0 "cache-read-input" 0.2 "cache-write-input" 2.0 "output" 10.0}
+ "accounts/fireworks/models/glm-5p3" {"input" 1.4 "cache-read-input" 0.26 "cache-write-input" 1.4 "output" 4.4}
+ "accounts/fireworks/models/qwen3p8-max" {"input" 2.0 "cache-read-input" 0.25 "cache-write-input" 2.0 "output" 6.0}
+ "accounts/fireworks/models/deepseek-v4p1-flash-1017" {"input" 0.3 "cache-read-input" 0.006 "cache-write-input" 0.3 "output" 1.2}
 }

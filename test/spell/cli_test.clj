@@ -297,7 +297,7 @@
                       {:provider :openai-tc :opts opts})]
         (is (= :openai-tc
                (:provider ((var cli/make-provider) {:model "gpt"}))))
-        (is (= "gpt-6-astra" (:model @captured)))
+        (is (= "gpt-6.2-astra" (:model @captured)))
         (is (:use-responses-api @captured))
         (is (:force-tool-call @captured)))))
 
@@ -312,7 +312,10 @@
         (is (= "claude-opus-5-5" (:model @captured))))))
 
   (testing "Fable aliases route to the expected Anthropic tool-call models"
-    (doseq [[alias expected] [["fable" "claude-fable-5-1"]
+    (doseq [[alias expected] [["fable" "claude-fable-5-2"]
+                              ["fable52" "claude-fable-5-2"]
+                              ["haiku" "claude-haiku-5-5"]
+                              ["haiku55" "claude-haiku-5-5"]
                               ["fable51" "claude-fable-5-1"]
                               ["fable5" "claude-fable-5"]
                               ["opus55" "claude-opus-5-5"]
@@ -330,9 +333,16 @@
           (is (= expected (:model @captured)))))))
 
   (testing "bare open-weight aliases route to Fireworks tool-call transport"
-    (doseq [[alias expected] [["glm" "glm-5p2"]
-                             ["kimi" "kimi-k2p7-code"]
-                             ["qwen" "qwen3p7-plus"]
+    (doseq [[alias expected] [["glm" "glm-5p3"]
+                             ["glm53" "glm-5p3"]
+                             ["kimi" "kimi-k3p1-pro"]
+                             ["kimi31" "kimi-k3p1-pro"]
+                             ["kimik31" "kimi-k3p1-pro"]
+                             ["kimi31pro" "kimi-k3p1-pro"]
+                             ["qwen" "qwen3p8-max"]
+                             ["qwen38" "qwen3p8-max"]
+                             ["qwen38max" "qwen3p8-max"]
+                             ["deepseek41flash" "deepseek-v4p1-flash-1017"]
                              ["glm51" "glm-5p1"]
                              ["kimi26" "kimi-k2p6"]
                              ["kimi3" "kimi-k3"]
@@ -387,7 +397,7 @@
     (is (str/includes? exit-message "codex-tc:<model>"))
     (is (str/includes? exit-message "openai-tc:gpt-6-astra"))
     (is (str/includes? exit-message "anthropic-tc:claude-opus-5-5"))
-    (is (str/includes? exit-message "spell -m fable 'Use Claude Fable 5.1'"))
+    (is (str/includes? exit-message "spell -m fable 'Use Claude Fable 5.2 (fable52)'"))
     (is (str/includes? exit-message "fireworks-tc:kimi-k2p7-code"))
     (is (str/includes? exit-message "--dogfood"))
     (is (str/includes? exit-message "--agents-md"))
@@ -408,7 +418,7 @@
       (is (= "max" (get-in result [:options :reasoning-effort]))))))
 
 (deftest sol-luna-cli-selection
-  (doseq [[alias model] {"sol" "gpt-6.1-sol" "gpt61sol" "gpt-6.1-sol"
+  (doseq [[alias model] {"sol" "gpt-6.2-sol" "sol62" "gpt-6.2-sol" "gpt62sol" "gpt-6.2-sol" "gpt61sol" "gpt-6.1-sol"
                          "sol6" "gpt-6-sol" "gpt6sol" "gpt-6-sol"
                          "luna" "gpt-6-luna" "gpt6luna" "gpt-6-luna"}]
     (let [captured (atom nil)]

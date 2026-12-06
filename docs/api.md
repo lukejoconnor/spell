@@ -149,7 +149,7 @@ Model profile files live under `config/model-profiles/` and use EDN maps.
 
 ```clojure
 {:provider :openai
- :api-key-env "OPENAI_API_KEY"
+ :api-key-env "WORK_OPENAI_KEY"
  :default-model "gpt-6-astra"
  :default-reasoning-effort "medium"
  :use-responses-api true
@@ -163,7 +163,7 @@ Model profile files live under `config/model-profiles/` and use EDN maps.
 | Option | Applies to | Description |
 |---|---|---|
 | `:provider` | all | API provider implementation. Supported values are `:openai`, `:anthropic-pf`, `:anthropic-tc`, `:codex-tc`, `:fireworks`, `:fireworks-tc`, `:ollama`, and `:test`. |
-| `:api-key-env` | `:openai`, `:anthropic-pf`, `:anthropic-tc`, `:fireworks`, `:fireworks-tc` | Environment variable containing the API key. |
+| `:api-key-env` | `:openai`, `:anthropic-pf`, `:anthropic-tc`, `:fireworks`, `:fireworks-tc` | Select the account from this environment variable. If set in a profile, the named variable must contain a key. |
 | `:base-url` | `:openai`, `:codex-tc`, `:fireworks`, `:fireworks-tc`, `:ollama` | API base URL. |
 | `:default-model` | all model-backed providers | Default model. `spell.api/run :model` may override it for one run. |
 | `:default-reasoning-effort` | `:openai`, `:codex-tc`, `:anthropic-pf`, `:anthropic-tc`, `:fireworks`, `:fireworks-tc` | Provider-neutral reasoning setting. `spell.api/run :reasoning-effort` may override it for one run. |
@@ -191,25 +191,33 @@ Model profile files live under `config/model-profiles/` and use EDN maps.
 
 ### Current models and pricing
 
-The CLI/Codex and OpenAI defaults remain **GPT-6 Astra**; `gpt`, `astra`, `gpt6`, and `gpt6astra` are unchanged. The Anthropic constructor/profile defaults and generic `opus` / `sonnet` aliases now select **Claude 5.5**. Fable aliases remain unchanged. Explicit provider prefixes are preserved: for example, `anthropic-pf:opus55` selects Opus 5.5's plain-text path without assistant prefill.
+The no-model CLI/Codex and bundled OpenAI defaults remain **GPT-6 Astra**. Family selectors `gpt` / `astra` and `sol` now select **GPT-6.2 Astra / Sol**; `gpt6`, `gpt6astra`, `sol61`, and `gpt61sol` retain their older versions. `fable` and `haiku` select **Fable 5.2** and **Haiku 5.5**; `haiku45` retains the previous Haiku. Anthropic constructor/profile defaults and `opus` / `sonnet` remain Claude 5.5. No bundled profile defaults change. Explicit provider prefixes are preserved: for example, `anthropic-pf:opus55` selects Opus 5.5's plain-text path without assistant prefill.
 
-Standard USD per million tokens, checked against official documentation on October 3, 2026:
+Standard USD per million tokens. New December models use verified December 5, 2026 rates; older rows retain the October audit:
 
 | Model | Aliases | Input | Cache read | Cache write | Output |
 |---|---|---:|---:|---:|---:|
-| GPT-6 Astra | `gpt`, `astra`, `gpt6`, `gpt6astra` | $10 | $1 | $12.50 | $50 |
-| GPT-6.1 Sol | `sol`, `sol61`, `gpt61sol` | $2 | $0.10 | $2.50 | $10 |
+| GPT-6.2 Astra | `gpt`, `astra`, `astra62`, `gpt62`, `gpt62astra` | $8 | $0.40 | $10 | $40 |
+| GPT-6.2 Sol | `sol`, `sol62`, `gpt62sol` | $2 | $0.10 | $2.50 | $10 |
+| GPT-6 Astra | `gpt6`, `gpt6astra` | $10 | $1 | $12.50 | $50 |
+| GPT-6.1 Sol | `sol61`, `gpt61sol` | $2 | $0.10 | $2.50 | $10 |
 | GPT-6 Sol (comparator) | `sol6`, `gpt6sol` | $2 | $0.20 | $2.50 | $10 |
 | GPT-6 Luna | `luna`, `luna6`, `gpt6luna` | $0.10 | $0.01 | $0.125 | $0.50 |
 | Claude Opus 5.5 | `opus`, `opus55` | $4 | $0.20 | $5 | $20 |
 | Claude Sonnet 5.5 | `sonnet`, `sonnet55` | $2 | $0.20 | $2.50 | $10 |
-| Claude Fable 5.1 | `fable`, `fable51` | $10 | $0.25 | $12.50 | $50 |
+| Claude Fable 5.2 | `fable`, `fable52` | $8 | $0.20 | $10 | $40 |
+| Claude Haiku 5.5 | `haiku`, `haiku55` | $0.10 | $0.01 | $0.125 | $0.50 |
+| Kimi K3.1 Pro | `kimi`, `kimi31`, `kimik31`, `kimi31pro` | $2 | $0.20 | $2* | $10 |
+| GLM 5.3 | `glm`, `glm53` | $1.40 | $0.26 | $1.40* | $4.40 |
+| Qwen3.8 Max | `qwen`, `qwen38`, `qwen38max` | $2 | $0.25 | $2* | $6 |
+| DeepSeek V4.1 Flash 1017 | `deepseek41flash` | $0.30 | $0.006 | $0.30* | $1.20 |
+| Claude Fable 5.1 | `fable51` | $10 | $0.25 | $12.50 | $50 |
 
-Sources: OpenAI [Astra](https://developers.openai.com/api/docs/models/gpt-6-astra), [Sol 6.1](https://developers.openai.com/api/docs/models/gpt-6.1-sol), [Sol 6](https://developers.openai.com/api/docs/models/gpt-6-sol), [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), and [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing). Anthropic cache-write rates here are for five-minute caching; extended cache duration and premium/regional service rates are not selected by these profiles. Published release/capability documentation does not guarantee access for any particular API key, account, Codex subscription, or region.
+Sources: OpenAI [Astra 6.2](https://developers.openai.com/api/docs/models/gpt-6.2-astra), [Sol 6.2](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [Astra](https://developers.openai.com/api/docs/models/gpt-6-astra), [Sol 6.1](https://developers.openai.com/api/docs/models/gpt-6.1-sol), [Sol 6](https://developers.openai.com/api/docs/models/gpt-6-sol), [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), and [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing). Anthropic cache-write rates here are for five-minute caching; extended cache duration and premium/regional service rates are not selected by these profiles. Published release/capability documentation does not guarantee access for any particular API key, account, Codex subscription, or region.
 
-All four listed GPT-6 models use Responses in Spell, including plain-text calls and per-call model overrides. Tool calling with reasoning requires Responses; the tool-call profile already forces this transport. Astra and Sol 6.1 support `low`, `medium`, `high`, `xhigh`, and `max`, but not `none` or `minimal`. Sol 6 and Luna additionally support `none`, but not `minimal`. Unsupported efforts fail locally, without a silent remap. These models have a 1,050,000-token context and 128,000-token output ceiling; **Spell's configured output limits remain unchanged** (OpenAI 32,768; Codex 16,384).
+All listed GPT-6 models use Responses in Spell, including plain-text calls and per-call model overrides. Tool calling with reasoning requires Responses; the tool-call profile already forces this transport. Astra (6 and 6.2) and Sol (6.1 and 6.2) support `low`, `medium`, `high`, `xhigh`, and `max`, but not `none` or `minimal`. Sol 6 and Luna additionally support `none`, but not `minimal`. Unsupported efforts fail locally, without a silent remap. These models have a 1,050,000-token context and 128,000-token output ceiling; **Spell's configured output limits remain unchanged** (OpenAI 32,768; Codex 16,384).
 
-For these four GPT-6 models, a request with **more than 272,000 input tokens** is priced at **2x input/cache rates and 1.5x output rates for the entire request**, including reasoning output. Spell sums that request's uncached, cached, and cache-write input, then freezes its dollar cost before accumulation and budget checks. Exactly 272,000 stays at standard rates; several small requests do not trigger a tier merely because their aggregate input exceeds the threshold. Legacy aggregate-only usage records lack request boundaries and retain standard-tier fallback estimates. Cost overrides may specify `:long-context {:threshold 272000 :input-multiplier 2.0 :output-multiplier 1.5}` alongside normal map rates; replacing a model's entry without this metadata opts out of tier selection.
+For these GPT-6 models, a request with **more than 272,000 input tokens** is priced at **2x input/cache rates and 1.5x output rates for the entire request**, including reasoning output. Spell sums that request's uncached, cached, and cache-write input, then freezes its dollar cost before accumulation and budget checks. Exactly 272,000 stays at standard rates; several small requests do not trigger a tier merely because their aggregate input exceeds the threshold. Legacy aggregate-only usage records lack request boundaries and retain standard-tier fallback estimates. Cost overrides may specify `:long-context {:threshold 272000 :input-multiplier 2.0 :output-multiplier 1.5}` alongside normal map rates; replacing a model's entry without this metadata opts out of tier selection.
 
 Opus 5.5 always uses adaptive thinking; Sonnet 5.5 defaults to adaptive thinking. Both reject forced tool choice and assistant prefill, so Spell sends `tool_choice: auto` with the existing `spell_suffix` tool and validates returned tool output. Neither builder emits `temperature`, `top_p`, or `top_k`; nondefault values are rejected by these models. `none` and `minimal` are not supported output efforts (also rejected for Fable 5.1). Use `low`, `medium`, `high`, `xhigh`, or `max`; numeric `--thinking` requests use adaptive thinking rather than manual budgets on these models. Explicit disabled/manual-thinking maps are rejected for Claude 5.5. Both Claude 5.5 models have 1M context and 128K output ceilings, but Spell keeps the existing 16,384-token profile limits. Thinking shares that output budget.
 
@@ -219,7 +227,54 @@ Explicit older comparators remain: `sonnet5`, `sonnet46`, `opus48`, `opus46`, `o
 
 Kimi K3 is available through Fireworks with `bin/spell -m fireworks-tc:kimi-k3 -R high "task"`. The aliases `kimi3` and `kimik3` select the same provider model, `accounts/fireworks/models/kimi-k3`. Spell sends high effort through the [Fireworks Anthropic-compatible Messages API](https://docs.fireworks.ai/tools-sdks/anthropic-compatibility#reasoning-effort-mapping). Its [published serverless prices](https://fireworks.ai/models/fireworks/kimi-k3) are $3/M input tokens, $0.30/M cached input tokens, and $15/M output tokens; the shared pricing table uses ordinary input pricing for cache writes.
 
-Low-level provider constructor functions may accept direct `:api-key` values for programmatic use. Public model profile files use `:api-key-env` instead, so secrets do not land in the repository.
+December additions: [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) and [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) use Responses (or the existing Codex transport), with 30-minute cache-write prices above and the same request-local 272,000-token tier described above.
+
+[Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2) always uses adaptive thinking and automatic tool choice; manual/disabled thinking and assistant prefill are rejected. [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide) rejects assistant prefill. Spell uses automatic tool choice so Haiku can think before calling the suffix tool. Explicitly disabling thinking forces the suffix tool. Both support efforts `low`, `medium`, `high`, `xhigh`, and `max`, not `none` or `minimal`. Haiku's default effort is medium; explicit disabled-thinking mode supports only `low`, `medium`, or `high`. Plain-text requests use one user message without assistant prefill. For Fable in the CLI, use the tool-call alias `fable` or pair `-m anthropic-pf:fable` with `-a config/agent-profiles/io-msg.agent.edn` for plain-text suffixes. Haiku requests with **more than 100,000 total input tokens** cost **5x all categories for the entire request**; exactly 100,000 stays at standard rates. Anthropic costs are frozen per request before usage accumulation, so separate small requests do not accidentally enter that tier.
+
+The new Fireworks aliases use the existing Anthropic-compatible Messages tool-call transport, not raw completions. Exact IDs are `accounts/fireworks/models/kimi-k3p1-pro`, `accounts/fireworks/models/glm-5p3`, `accounts/fireworks/models/qwen3p8-max`, and `accounts/fireworks/models/deepseek-v4p1-flash-1017`; short IDs work with `fireworks-tc:`. See [Fireworks pricing](https://fireworks.ai/pricing) and its [model catalog](https://fireworks.ai/models). Chat/function-calling support is not evidence of raw-prefill reasoning support: these additions do not expand Spell's raw-completions reasoning allowlist. Enabled thinking on the Messages endpoint requires automatic rather than forced tool choice. *Fireworks cache writes use ordinary input pricing by convention, not a separately published write rate. Older `kimi27`, `kimi3`, `glm52`, `qwen37p`, and exact DeepSeek V4 Pro IDs remain unchanged. Account access and successful live generation are distinct from documented model support.
+
+Low-level provider constructor functions may accept direct `:api-key` values for programmatic use. For the CLI and model profiles, configure a personal credential helper or use an API-key environment variable.
+
+### Personal API-key helpers
+
+CLI constructors and file/inline model profiles share credential resolution:
+
+1. An explicit low-level constructor `:api-key` wins.
+2. A profile that names `:api-key-env` selects that account. If the variable is missing or blank, Spell reports the missing credential and stops.
+3. Otherwise, at the standard endpoint, Spell uses the personal helper when configured. The CLI and bundled profiles follow this path.
+4. Without a helper for that endpoint, Spell uses the provider's default `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `FIREWORKS_API_KEY`.
+
+The optional file `~/.spell/credentials.edn` is keyed by provider family:
+
+```edn
+{:openai {:api-key-command ["/usr/bin/security" "find-generic-password"
+                           "-s" "spell/openai" "-a" "api-key" "-w"]}
+ :anthropic {:api-key-command ["/usr/bin/secret-tool" "lookup"
+                              "service" "spell/anthropic" "account" "api-key"]}}
+```
+
+These illustrate macOS and Linux helpers respectively; choose the one available
+on your machine. See [setup instructions](./start.md#api-keys-from-your-existing-secret-store)
+for secure interactive storage on both platforms.
+
+Use a regular, user-owned credentials file and an owner-controlled `~/.spell` directory. Both must exclude group and other write permission. Spell rejects a symlink at either location. Each entry contains exactly `:api-key-command`, a nonempty vector of strings
+whose first element is an absolute executable path. Arguments are literal:
+there is no shell interpolation or expansion. Commands are read exclusively
+from the personal file; model and agent profiles cannot supply them.
+Run a single foreground helper. A wrapper should use `exec` to replace itself with the secret-manager command. The helper has closed stdin, discarded stderr, a two-minute execution limit,
+and bounded stdout (4096 bytes). Its result must be a nonempty printable ASCII
+key with at most one final LF or CRLF. Failures expose neither command/output
+nor underlying exception details and never silently fall back to environment
+credentials. The returned key is not exported to child environments.
+
+Personal helpers are restricted to the fixed Anthropic endpoint and the exact
+OpenAI `https://api.openai.com/v1` and Fireworks
+`https://api.fireworks.ai/inference/v1` base URLs (one trailing slash is accepted).
+Custom endpoints do not read the personal file and retain explicit-key and
+environment authentication. This prevents a project custom base URL from
+redirecting a personal helper credential. Codex login-file authentication is
+independent and unchanged. Helpers are invoked per provider construction;
+Spell does not persist their output to disk.
 
 ## Agent Profiles
 

@@ -59,7 +59,9 @@
            ["claude-sonnet-4-5-20250929" "claude-sonnet-5-5" "auto"]
            ["claude-opus-5-5" "claude-sonnet-4-5-20250929" "any"]
            ["claude-sonnet-4-5-20250929" "claude-fable-5-1" "auto"]
-           ["claude-fable-5-1" "claude-sonnet-4-5-20250929" "any"]]]
+           ["claude-fable-5-1" "claude-sonnet-4-5-20250929" "any"]
+           ["claude-haiku-5-5" "claude-fable-5-2" "auto"]
+           ["claude-fable-5-2" "claude-haiku-5-5" "auto"]]]
     (let [body (capture-tc-body default-model effective-model)]
       (is (= effective-model (:model body)))
       (is (= expected-choice (get-in body [:tool_choice :type])))
@@ -91,6 +93,8 @@
           [["claude-opus-5-5" {}]
            ["claude-sonnet-5-5" {}]
            ["claude-fable-5-1" {}]
+           ["claude-fable-5-2" {}]
+           ["claude-haiku-5-5" {}]
            ["claude-fable-5-1" {:prefill? false}]
            ["claude-sonnet-4-5-20250929" {:prefill? false}]]]
     (let [{:keys [body prefix]}
@@ -152,7 +156,7 @@
         (is (clojure.string/includes? (pr-str (:messages body)) "Preserve my task"))))))
 
 (deftest claude-55-effective-prefill-policy
-  (doseq [model ["claude-opus-5-5" "claude-sonnet-5-5"]]
+  (doseq [model ["claude-opus-5-5" "claude-sonnet-5-5" "claude-fable-5-2" "claude-haiku-5-5"]]
     (is (thrown? clojure.lang.ExceptionInfo
                  (compile-with-model "claude-sonnet-4-5-20250929" model)))
     (is (fn? (compile-with-model model "claude-sonnet-4-5-20250929")))

@@ -167,11 +167,18 @@
           "  spell -m codex-tc:gpt-5.3 'Return 42'"
           "  spell -m openai-tc:gpt-6-astra 'Return 42'"
           "  spell -m anthropic-tc:claude-opus-5-5 'Return 42'"
-          "  spell -m openai-tc:gpt-6.1-sol 'Use Sol 6.1 (aliases: sol, sol61, gpt61sol)'"
+          "  spell -m openai-tc:gpt-6.1-sol 'Use Sol 6.1 (aliases: sol61, gpt61sol)'"
           "  spell -m openai-tc:gpt-6-sol 'Compare Sol 6 (aliases: sol6, gpt6sol)'"
           "  spell -m openai-tc:gpt-6-luna 'Use Luna 6 (aliases: luna, luna6, gpt6luna)'"
           "  spell -m anthropic-tc:claude-sonnet-5-5 'Use Sonnet 5.5 (sonnet, sonnet55)'"
-          "  spell -m fable 'Use Claude Fable 5.1'"
+          "  spell -m fable 'Use Claude Fable 5.2 (fable52)'"
+          "  spell -m astra 'Use GPT-6.2 Astra (gpt, astra62, gpt62, gpt62astra)'"
+          "  spell -m sol 'Use GPT-6.2 Sol (sol62, gpt62sol)'"
+          "  spell -m haiku 'Use Haiku 5.5 (haiku55; previous: haiku45)'"
+          "  spell -m kimi31 'Use Kimi K3.1 Pro (kimi, kimik31, kimi31pro)'"
+          "  spell -m glm53 'Use GLM 5.3 (glm)'"
+          "  spell -m qwen38max 'Use Qwen3.8 Max (qwen, qwen38)'"
+          "  spell -m deepseek41flash 'Use DeepSeek V4.1 Flash 1017'"
           "  spell -m fireworks:glm-5p2 'Return 42'"
           "  spell -m fireworks-tc:kimi-k2p7-code 'Return 42'"
           "  spell examples/hello-world.spl"
@@ -318,7 +325,7 @@
         resolved-model (some-> model model-spec/resolve-model-spec :model)
         opus? (and resolved-model (str/includes? resolved-model "opus"))
         thinking (or thinking (when opus? 16384))
-        astra? (= "gpt-6-astra" resolved-model)
+        astra? (contains? #{"gpt-6-astra" "gpt-6.2-astra"} resolved-model)
         effective-reasoning-effort (or reasoning-effort
                                        (when (and (not test)
                                                   (or (nil? model) astra?))

@@ -43,6 +43,7 @@
                                    "-n" "spell.trace-test"
                                    "-n" "spell.macros-test"
                                    "-n" "spell.provider-test"
+                                   "-n" "spell.credentials-test"
                                    "-n" "spell.mcp-protocol-test"
                                    "-n" "spell.mcp-client-test"
                                    "-n" "spell.mcp-regression-test"

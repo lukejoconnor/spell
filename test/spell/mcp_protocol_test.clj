@@ -7,7 +7,7 @@
 
 (deftest exact-request-metadata-test
   (let [request (protocol/request "tools/list" {})]
-    (is (= {"name" "Spell" "version" "0.5.1"}
+    (is (= {"name" "Spell" "version" "0.6.0"}
            protocol/client-info))
     (is (= "2026-07-28"
            (get-in request ["params" "_meta" "io.modelcontextprotocol/protocolVersion"])))
