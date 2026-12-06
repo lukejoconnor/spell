@@ -149,7 +149,7 @@ Model profile files live under `config/model-profiles/` and use EDN maps.
 
 ```clojure
 {:provider :openai
- :api-key-env "OPENAI_API_KEY"
+ :api-key-env "WORK_OPENAI_KEY"
  :default-model "gpt-6-astra"
  :default-reasoning-effort "medium"
  :use-responses-api true
@@ -163,7 +163,7 @@ Model profile files live under `config/model-profiles/` and use EDN maps.
 | Option | Applies to | Description |
 |---|---|---|
 | `:provider` | all | API provider implementation. Supported values are `:openai`, `:anthropic-pf`, `:anthropic-tc`, `:codex-tc`, `:fireworks`, `:fireworks-tc`, `:ollama`, and `:test`. |
-| `:api-key-env` | `:openai`, `:anthropic-pf`, `:anthropic-tc`, `:fireworks`, `:fireworks-tc` | Environment variable containing the API key. |
+| `:api-key-env` | `:openai`, `:anthropic-pf`, `:anthropic-tc`, `:fireworks`, `:fireworks-tc` | Select the account from this environment variable. If set in a profile, the named variable must contain a key. |
 | `:base-url` | `:openai`, `:codex-tc`, `:fireworks`, `:fireworks-tc`, `:ollama` | API base URL. |
 | `:default-model` | all model-backed providers | Default model. `spell.api/run :model` may override it for one run. |
 | `:default-reasoning-effort` | `:openai`, `:codex-tc`, `:anthropic-pf`, `:anthropic-tc`, `:fireworks`, `:fireworks-tc` | Provider-neutral reasoning setting. `spell.api/run :reasoning-effort` may override it for one run. |
@@ -240,10 +240,9 @@ Low-level provider constructor functions may accept direct `:api-key` values for
 CLI constructors and file/inline model profiles share credential resolution:
 
 1. An explicit low-level constructor `:api-key` wins.
-2. At the standard provider endpoint, a configured personal helper wins over
-   environment variables, including an explicit profile `:api-key-env`.
-3. Otherwise, use `:api-key-env` when set and available, then the provider's
-   default `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `FIREWORKS_API_KEY`.
+2. A profile that names `:api-key-env` selects that account. If the variable is missing or blank, Spell reports the missing credential and stops.
+3. Otherwise, at the standard endpoint, Spell uses the personal helper when configured. The CLI and bundled profiles follow this path.
+4. Without a helper for that endpoint, Spell uses the provider's default `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `FIREWORKS_API_KEY`.
 
 The optional file `~/.spell/credentials.edn` is keyed by provider family:
 
@@ -258,11 +257,11 @@ These illustrate macOS and Linux helpers respectively; choose the one available
 on your machine. See [setup instructions](./start.md#api-keys-from-your-existing-secret-store)
 for secure interactive storage on both platforms.
 
-Each entry contains exactly `:api-key-command`, a nonempty vector of strings
+Use a regular, user-owned credentials file and an owner-controlled `~/.spell` directory. Both must exclude group and other write permission. Spell rejects a symlink at either location. Each entry contains exactly `:api-key-command`, a nonempty vector of strings
 whose first element is an absolute executable path. Arguments are literal:
 there is no shell interpolation or expansion. Commands are read exclusively
 from the personal file; model and agent profiles cannot supply them.
-The helper has closed stdin, discarded stderr, a two-minute execution limit,
+Run a single foreground helper. A wrapper should use `exec` to replace itself with the secret-manager command. The helper has closed stdin, discarded stderr, a two-minute execution limit,
 and bounded stdout (4096 bytes). Its result must be a nonempty printable ASCII
 key with at most one final LF or CRLF. Failures expose neither command/output
 nor underlying exception details and never silently fall back to environment

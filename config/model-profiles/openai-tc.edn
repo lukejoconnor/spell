@@ -1,5 +1,4 @@
 {:provider :openai
- :api-key-env "OPENAI_API_KEY"
  :default-model "gpt-6-astra"
  :default-reasoning-effort "medium"
  :use-responses-api true

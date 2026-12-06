@@ -62,7 +62,7 @@ For direct Anthropic, OpenAI, or Fireworks API access, you can store the API key
 
 ### Linux Secret Service
 
-1. In a desktop session with a Secret Service keyring, run the command below and enter the key at its password prompt. On Debian or Ubuntu, `secret-tool` comes from the `libsecret-tools` package.
+1. If your key is already in the keyring, reuse its item attributes in the lookup below. To create a new item in a desktop Secret Service keyring, run the following command and enter the key at its password prompt. The store command updates an existing item with matching attributes. On Debian or Ubuntu, `secret-tool` comes from the `libsecret-tools` package.
 
 ```bash
 secret-tool store --label="Spell Anthropic API key" service spell/anthropic account api-key
