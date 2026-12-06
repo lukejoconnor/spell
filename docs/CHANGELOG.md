@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.6.0 - 2026-12-05
 
+- Store direct OpenAI, Anthropic, and Fireworks API keys in macOS Keychain, Linux Secret Service, or another secret manager. Configure a lookup command per provider in `~/.spell/credentials.edn`. The setup skill discovers existing credentials and verifies the selected provider. See [Install and run](./start.md#api-keys-from-your-existing-secret-store).
+- A custom model profile that names `:api-key-env` now requires that variable to contain a key. If it is missing or empty, Spell stops so the run cannot silently charge a different account.
 - Add GPT-6.2 Astra/Sol, Claude Fable 5.2/Haiku 5.5, and Fireworks Kimi K3.1 Pro, GLM 5.3, Qwen3.8 Max, and DeepSeek V4.1 Flash 1017 support and pricing.
 - Update family aliases and add `haiku45` for Claude Haiku 4.5. Versioned selectors and provider defaults continue to select their existing models.
 - Describe `think` as a short task note in the bundled prompts to avoid Anthropic reasoning-extraction refusals.
